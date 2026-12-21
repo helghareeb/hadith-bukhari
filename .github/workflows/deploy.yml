@@ -25,11 +25,44 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Read the pinned publication source
+        id: source
+        uses: actions/github-script@v7
+        env:
+          MANUAL_SOURCE: ${{ inputs.source_commit }}
+        with:
+          result-encoding: string
+          script: |
+            let ref = process.env.MANUAL_SOURCE || '';
+            if (!ref && context.eventName === 'push') {
+              const { data } = await github.rest.repos.getContent({
+                ...context.repo,
+                path: 'publication-source.txt',
+                ref: context.sha,
+              });
+              ref = Buffer.from(data.content, data.encoding).toString('utf8').trim();
+              if (!ref) throw new Error('Missing pinned publication source');
+            }
+            if (ref && !/^[0-9a-f]{40}$/.test(ref)) {
+              throw new Error('Publication source must be a full Git commit ID');
+            }
+            return ref || 'master';
+
       - name: Checkout the main site's source
         uses: actions/checkout@v4
         with:
           repository: helghareeb/helghareeb.github.io
-          ref: ${{ inputs.source_commit || 'master' }}
+          ref: ${{ steps.source.outputs.result }}
+
+      - name: Verify the checked-out publication source
+        env:
+          EXPECTED_SOURCE: ${{ steps.source.outputs.result }}
+        run: |
+          actual_source="$(git rev-parse HEAD)"
+          echo "Verified website source: $actual_source"
+          if [[ "$EXPECTED_SOURCE" != master ]]; then
+            test "$actual_source" = "$EXPECTED_SOURCE"
+          fi
 
       - uses: actions/setup-node@v4
         with:
