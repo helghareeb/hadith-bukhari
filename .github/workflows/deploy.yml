@@ -24,6 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: helghareeb/helghareeb.github.io
+          ref: 'a54e15bebb1160a814efab9204c34a603d62fe46'
 
       - uses: actions/setup-node@v4
         with:
