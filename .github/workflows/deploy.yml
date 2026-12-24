@@ -9,8 +9,6 @@ on:
         type: string
   push:
     branches: [main]
-  schedule:
-    - cron: '17 2 * * *'   # daily, picks up changes in the main site's repository
 
 permissions:
   contents: read
